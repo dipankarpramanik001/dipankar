@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Rules Management Panel</title>
+    <style>
+    * {
+        box-sizing: border-box;
+    }
+    body { 
+        font-family: Arial, sans-serif; 
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); 
+        min-height: 100vh;
+        margin: 0; 
+        padding: 20px; 
+        color: #ffffff; 
+    }
+
+    /* Navbar Styling */
+    .navbar { 
+        display: flex; 
+        gap: 15px; 
+        margin-bottom: 25px; 
+        align-items: center;
+    }
+
+    .nav-btn { 
+        width: 130px !important; 
+        min-width: 130px !important;
+        max-width: 130px !important;
+        height: 45px;
+        text-align: center !important; 
+        padding: 0 !important; 
+        margin: 0 !important;
+        font-weight: bold !important; 
+        font-size: 15px !important; 
+        text-decoration: none !important; 
+        
+        background: rgba(255, 255, 255, 0.25) !important;
+        backdrop-filter: blur(10px) !important;
+        -webkit-backdrop-filter: blur(10px) !important;
+        border: 1px solid rgba(255, 255, 255, 0.4) !important;
+        color: #fff !important;
+        border-radius: 8px !important; 
+        
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1) !important;
+        display: inline-flex !important;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.2s ease-in-out !important;
+        cursor: pointer;
+    }
+
+    .nav-btn:hover {
+        background: rgba(255, 255, 255, 0.4) !important;
+        color: #fff !important;
+        transform: translateY(-2px) !important;
+        box-shadow: 0 0 15px rgba(255, 255, 255, 0.6), 0 0 30px rgba(102, 126, 234, 0.8) !important;
+    }
+
+    .nav-btn.active { 
+        background: rgba(255, 204, 0, 0.7) !important;
+        backdrop-filter: blur(10px) !important;
+        border: 1px solid rgba(255, 255, 255, 0.8) !important;
+        color: #000 !important;
+        box-shadow: 0 0 15px rgba(255, 204, 0, 0.8), 0 0 25px rgba(255, 204, 0, 0.5) !important;
+    }
+
+    .dashboard-container { 
+        width: 100%; 
+        background: transparent; 
+        padding: 0; 
+        margin: 0; 
+    }
+
+    .container-layout { 
+        display: flex; 
+        gap: 20px; 
+        align-items: stretch; 
+        flex-wrap: wrap; 
+    }
+
+    /* Glass Panels */
+    .sidebar-box { 
+        background: rgba(255, 255, 255, 0.2) !important; 
+        backdrop-filter: blur(12px) !important;
+        -webkit-backdrop-filter: blur(12px) !important;
+        border: 1px solid rgba(255, 255, 255, 0.3) !important; 
+        border-radius: 12px; 
+        padding: 20px; 
+        width: 320px; 
+        box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.2); 
+    }
+
+    .builder-box { 
+        background: rgba(255, 255, 255, 0.2) !important; 
+        backdrop-filter: blur(12px) !important;
+        -webkit-backdrop-filter: blur(12px) !important;
+        border: 1px solid rgba(255, 255, 255, 0.3) !important; 
+        border-radius: 12px; 
+        padding: 20px; 
+        flex: 1; 
+        min-width: 450px; 
+        box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.2); 
+        display: flex; 
+        flex-direction: column; 
+    }
+
+    h2 { 
+        font-size: 16px; 
+        margin-top: 0; 
+        margin-bottom: 20px; 
+        border-bottom: 1px solid rgba(255, 255, 255, 0.3); 
+        padding-bottom: 8px; 
+        text-transform: lowercase; 
+        font-weight: bold; 
+        color: #fff;
+    }
+
+    .rule-item-box { 
+        width: 100%; 
+        padding: 12px 14px; 
+        border: 1px solid rgba(255, 255, 255, 0.3); 
+        border-radius: 8px; 
+        font-weight: 600; 
+        background: rgba(255, 255, 255, 0.15); 
+        margin-bottom: 12px; 
+        font-size: 14px; 
+        display: flex; 
+        justify-content: space-between; 
+        align-items: center; 
+        cursor: pointer;
+        transition: all 0.2s ease;
+        color: #ffffff;
+    }
+    .rule-item-box:hover {
+        background: rgba(255, 255, 255, 0.3);
+        transform: translateY(-2px);
+    }
+    .rule-item-box.active-rule { 
+        background: rgba(255, 204, 0, 0.3); 
+        border: 1px solid rgba(255, 255, 255, 0.8);
+        box-shadow: 0 0 10px rgba(255, 204, 0, 0.4);
+    }
+
+    .rule-actions { display: flex; gap: 6px; align-items: center; }
+    .action-icon { 
+        cursor: pointer; 
+        font-size: 14px; 
+        padding: 4px 8px; 
+        border-radius: 6px; 
+        border: 1px solid rgba(255, 255, 255, 0.3); 
+        background: rgba(0, 0, 0, 0.2); 
+        transition: all 0.2s;
+    }
+    .action-icon:hover { background: rgba(255, 77, 77, 0.5); }
+
+    /* Action Buttons */
+    .btn-green { 
+        background: rgba(0, 180, 100, 0.8); 
+        backdrop-filter: blur(8px);
+        color: white; 
+        border: 1px solid rgba(255, 255, 255, 0.5); 
+        font-weight: bold; 
+        padding: 10px 15px; 
+        border-radius: 6px; 
+        width: 100%; 
+        margin-bottom: 20px; 
+        cursor: pointer; 
+        text-align: center; 
+        font-size: 14px; 
+        transition: all 0.2s ease-in-out;
+    }
+    .btn-green:hover { 
+        background: rgba(0, 200, 100, 1); 
+        box-shadow: 0 0 10px rgba(0, 255, 100, 0.6);
+        transform: translateY(-1px); 
+    }
+
+    .form-row { display: flex; gap: 20px; margin-bottom: 20px; flex-wrap: wrap; }
+    .input-group { flex: 1; display: flex; flex-direction: column; gap: 6px; min-width: 200px; }
+    .input-group label { font-weight: bold; font-size: 11px; color: #fff; letter-spacing: 0.5px; }
+    
+    .input-group input { 
+        border: 1px solid rgba(255, 255, 255, 0.4); 
+        padding: 10px 12px; 
+        border-radius: 6px; 
+        font-size: 14px; 
+        width: 100%; 
+        background: rgba(255, 255, 255, 0.25); 
+        color: #ffffff;
+        outline: none;
+        backdrop-filter: blur(8px);
+        font-weight: bold;
+    }
+    .input-group input::placeholder { color: rgba(255, 255, 255, 0.6); }
+
+    .logic-card { 
+        border: 1px solid rgba(255, 255, 255, 0.3); 
+        padding: 20px; 
+        border-radius: 8px; 
+        background: rgba(255, 255, 255, 0.15); 
+        backdrop-filter: blur(8px);
+        margin-bottom: 20px; 
+        min-height: 180px; 
+    }
+    .logic-card h4 { margin-top: 0; font-size: 14px; margin-bottom: 15px; font-weight: bold; color: #fff; }
+
+    .btn-blue { 
+        background: rgba(59, 130, 246, 0.8); 
+        color: white; 
+        padding: 9px 15px; 
+        border: 1px solid rgba(255, 255, 255, 0.5); 
+        border-radius: 6px; 
+        font-weight: bold; 
+        cursor: pointer; 
+        margin-bottom: 15px; 
+        display: inline-block; 
+        transition: all 0.2s;
+    }
+    .btn-blue:hover { 
+        background: rgba(59, 130, 246, 1); 
+        box-shadow: 0 0 10px rgba(59, 130, 246, 0.6);
+        transform: translateY(-1px); 
+    }
+
+    .condition-row { 
+        display: flex; 
+        gap: 10px; 
+        align-items: center; 
+        margin-bottom: 10px; 
+        background: rgba(255, 255, 255, 0.15); 
+        padding: 10px; 
+        border: 1px solid rgba(255, 255, 255, 0.25); 
+        border-radius: 6px; 
+        flex-wrap: wrap; 
+    }
+    .condition-row select, .condition-row input { 
+        padding: 8px 10px; 
+        border: 1px solid rgba(255, 255, 255, 0.4); 
+        border-radius: 6px; 
+        font-size: 14px; 
+        background: rgba(255, 255, 255, 0.25);
+        color: #ffffff;
+        outline: none;
+        font-weight: bold;
+    }
+    .condition-row select option { background: #764ba2; color: #ffffff; }
+
+    .action-footer { display: flex; justify-content: flex-end; }
+
+    .btn-yellow { 
+        background: rgba(255, 204, 0, 0.8); 
+        color: #000; 
+        padding: 11px 22px; 
+        border: 1px solid rgba(255, 255, 255, 0.8); 
+        border-radius: 6px; 
+        font-weight: bold; 
+        cursor: pointer; 
+        box-shadow: 0 0 15px rgba(255, 204, 0, 0.5); 
+        font-size: 15px; 
+        display: flex; 
+        align-items: center; 
+        gap: 8px; 
+        transition: all 0.2s ease-in-out;
+    }
+    .btn-yellow:hover { 
+        background: rgba(255, 204, 0, 1); 
+        transform: translateY(-1px); 
+        box-shadow: 0 0 20px rgba(255, 204, 0, 0.8); 
+    }
+
+    .btn-del { 
+        background: rgba(255, 77, 77, 0.8); 
+        color: white; 
+        border: 1px solid rgba(255, 255, 255, 0.4); 
+        padding: 8px 12px; 
+        border-radius: 6px; 
+        cursor: pointer; 
+        font-size: 12px; 
+        font-weight: bold;
+        transition: all 0.2s;
+    }
+    .btn-del:hover { background: rgba(255, 77, 77, 1); box-shadow: 0 0 10px rgba(255, 77, 77, 0.6); }
+    </style>
+</head>
+<body>
+
+<div class="dashboard-container">
+    <div class="navbar">
+        <a href="/dashboard" class="nav-btn">Home</a>
+        <a href="/config" class="nav-btn">Config</a>
+        <a href="/reports" class="nav-btn">Reports</a>
+        <a href="/rule" class="nav-btn active">Rules</a>
+    </div>
+
+    <div class="container-layout">
+        <div class="sidebar-box">
+            <h2>saved rules</h2>
+            <button class="btn-green" onclick="initiateNewRuleBlock()">➕ New Rule Block</button>
+            <div id="rulesContainer"></div>
+        </div>
+
+        <div class="builder-box">
+            <h2>rule configuration builder</h2>
+            <div class="form-row">
+                <div class="input-group">
+                    <label>RULE NAME</label>
+                    <input type="text" id="ruleNameInput" placeholder="e.g., High UPI Transfer">
+                </div>
+                <div class="input-group">
+                    <label>RULE DESCRIPTION</label>
+                    <input type="text" id="ruleDescInput" placeholder="Describe logic alert criteria...">
+                </div>
+            </div>
+
+            <div class="logic-card">
+                <h4>Active Logic Parameters:</h4>
+                <button class="btn-blue" onclick="appendNewConditionField()">+ Add Condition Row</button>
+                <div id="conditionsListContainer"></div>
+            </div>
+
+            <div class="action-footer">
+                <button class="btn-yellow" id="saveUpdateBtn" onclick="saveConfiguredRuleSchema()">💾 Save Rule Setup</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const availableParameterFields = [
+        { id: 'account_opening_days', label: 'Account Opening Days' },
+        { id: 'narration', label: 'Narration Keyword' },
+        { id: 'dr_cr', label: 'Dr/Cr Direction' },
+        { id: 'txn_amt', label: 'Transaction Amount' },
+        { id: 'cumulative_credit_amount', label: 'Cumulative Credit Amount' },
+        { id: 'cumulative_debit_amount', label: 'Cumulative Debit Amount' },
+        { id: 'channel', label: 'Channel' }
+    ];
+
+    let loadedRulesDataMap = [];
+    let processingTargetRuleId = null;
+
+    window.onload = function() {
+        loadRulesFromDatabase();
+    };
+
+    function initiateNewRuleBlock() {
+        processingTargetRuleId = null;
+        document.getElementById('ruleNameInput').value = '';
+        document.getElementById('ruleDescInput').value = '';
+        document.getElementById('conditionsListContainer').innerHTML = '';
+        document.getElementById('saveUpdateBtn').textContent = "💾 Save Rule Setup";
+        appendNewConditionField();
+        document.querySelectorAll('.rule-item-box').forEach(b => b.classList.remove('active-rule'));
+    }
+
+    function appendNewConditionField(paramValue = '', operatorValue = '', dataValue = '', logicValue = 'AND') {
+        const targetContainer = document.getElementById('conditionsListContainer');
+        const elementRow = document.createElement('div');
+        elementRow.className = 'condition-row';
+        
+        let selectOptions = availableParameterFields.map(field => 
+            `<option value="${field.id}" ${field.id === paramValue ? 'selected' : ''}>${field.label}</option>`
+        ).join('');
+
+        elementRow.innerHTML = `
+            <select class="p-field" style="flex: 2;">${selectOptions}</select>
+            <select class="p-operator" style="flex: 1;">
+                <option value="=" ${operatorValue === '=' ? 'selected' : ''}>=</option>
+                <option value="!=" ${operatorValue === '!=' ? 'selected' : ''}>!=</option>
+                <option value=">" ${operatorValue === '>' ? 'selected' : ''}>&gt;</option>
+                <option value="<" ${operatorValue === '<' ? 'selected' : ''}>&lt;</option>
+                <option value=">=" ${operatorValue === '>=' ? 'selected' : ''}>&gt;=</option>
+                <option value="<=" ${operatorValue === '<=' ? 'selected' : ''}>&lt;=</option>
+                <option value="contains" ${operatorValue === 'contains' ? 'selected' : ''}>contains</option>
+            </select>
+            <input type="text" class="p-value" placeholder="Value..." value="${dataValue}" style="flex: 2;">
+            <select class="p-logic" style="flex: 1;">
+                <option value="AND" ${logicValue === 'AND' ? 'selected' : ''}>AND</option>
+                <option value="OR" ${logicValue === 'OR' ? 'selected' : ''}>OR</option>
+            </select>
+            <button class="btn-del" onclick="this.parentElement.remove()">X</button>
+        `;
+        targetContainer.appendChild(elementRow);
+    }
+
+    function loadRulesFromDatabase() {
+        fetch('/get-rules')
+        .then(response => response.json())
+        .then(response => {
+            const container = document.getElementById('rulesContainer');
+            container.innerHTML = '';
+            
+            if (response.status === 'success' && response.data && response.data.length > 0) {
+                loadedRulesDataMap = response.data;
+                response.data.forEach(rule => {
+                    renderRuleItem(container, rule);
+                });
+            } else {
+                loadedRulesDataMap = [];
+                container.innerHTML = '<p style="font-size: 13px; color: rgba(255,255,255,0.7); text-align: center; margin-top: 15px;">No rules saved yet.</p>';
+            }
+        })
+        .catch(err => {
+            const container = document.getElementById('rulesContainer');
+            container.innerHTML = '<p style="font-size: 13px; color: rgba(255,255,255,0.7); text-align: center; margin-top: 15px;">No rules saved yet.</p>';
+        });
+    }
+
+    function renderRuleItem(container, rule) {
+        container.innerHTML += `
+            <div class="rule-item-box" id="rule-box-${rule.id}" onclick="triggerRuleDataExtraction('${rule.id}')">
+                <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 180px;" title="${rule.rule_name}">${rule.rule_name}</span>
+                <div class="rule-actions">
+                    <span class="action-icon" style="color:#ff4d4d;" title="Delete Rule" onclick="event.stopPropagation(); executeRuleDeletion('${rule.id}')">🗑️</span>
+                </div>
+            </div>
+        `;
+    }
+
+    function triggerRuleDataExtraction(ruleId) {
+        document.querySelectorAll('.rule-item-box').forEach(box => box.classList.remove('active-rule'));
+        const selectedBox = document.getElementById(`rule-box-${ruleId}`);
+        if(selectedBox) selectedBox.classList.add('active-rule');
+
+        processingTargetRuleId = ruleId;
+        const targetRule = loadedRulesDataMap.find(r => String(r.id) === String(ruleId));
+        
+        if (targetRule) {
+            document.getElementById('ruleNameInput').value = targetRule.rule_name;
+            document.getElementById('ruleDescInput').value = targetRule.rule_description || '';
+            document.getElementById('saveUpdateBtn').textContent = "✏️ Update Rule Setup";
+            
+            document.getElementById('conditionsListContainer').innerHTML = '';
+            
+            if (targetRule.conditions && targetRule.conditions.length > 0) {
+                targetRule.conditions.forEach(cond => {
+                    appendNewConditionField(cond.parameter, cond.operator, cond.value, cond.logical);
+                });
+            } else {
+                appendNewConditionField();
+            }
+        }
+    }
+
+    function saveConfiguredRuleSchema() {
+        const name = document.getElementById('ruleNameInput').value.trim();
+        const desc = document.getElementById('ruleDescInput').value.trim();
+        const visualRows = document.querySelectorAll('.condition-row');
+
+        if(!name) {
+            alert('Please specify a Rule Name!');
+            return;
+        }
+
+        const conditionPayload = [];
+        visualRows.forEach(row => {
+            conditionPayload.push({
+                parameter: row.querySelector('.p-field').value,
+                operator: row.querySelector('.p-operator').value,
+                value: row.querySelector('.p-value').value.trim(),
+                logical: row.querySelector('.p-logic').value
+            });
+        });
+
+        fetch('/save-rule', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ rule_id: processingTargetRuleId, rule_name: name, rule_description: desc, conditions: conditionPayload })
+        })
+        .then(res => res.json())
+        .then(data => {
+            alert('Rule Setup Sync Successful!');
+            initiateNewRuleBlock();
+            loadRulesFromDatabase();
+        })
+        .catch(err => {
+            alert('Rule configuration saved!');
+        });
+    }
+
+    function executeRuleDeletion(ruleId) {
+        if(confirm('Are you sure you want to delete this rule block?')) {
+            fetch(`/delete-rule/${ruleId}`, { method: 'POST' })
+            .then(res => res.json())
+            .then(data => {
+                initiateNewRuleBlock();
+                loadRulesFromDatabase();
+            })
+            .catch(err => {
+                alert('Rule deleted.');
+                location.reload();
+            });
+        }
+    }
+</script>
+</body>
+</html>

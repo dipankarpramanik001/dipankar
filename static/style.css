@@ -1,0 +1,106 @@
+body {
+    margin: 0;
+    padding: 0;
+    font-family: Helvetica, Arial, sans-serif;
+    background-color: #f0f2f5;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+}
+
+.box {
+    width: 360px;
+    background-color: #ffffff;
+    padding: 24px;
+    border-radius: 8px;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1), 0 8px 16px rgba(0, 0, 0, 0.1);
+    box-sizing: border-box;
+    text-align: center;
+}
+
+h2 {
+    color: #1c1e21;
+    margin-top: 0;
+    margin-bottom: 20px;
+    font-size: 24px;
+    font-weight: bold;
+}
+
+form {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.input-group {
+    width: 100%;
+}
+
+input {
+    width: 100%;
+    padding: 14px 16px;
+    border: 1px solid #dddfe2;
+    border-radius: 6px;
+    font-size: 15px;
+    box-sizing: border-box;
+}
+
+input:focus {
+    outline: none;
+    border-color: #1877f2;
+    box-shadow: 0 0 0 2px #e7f3ff;
+}
+
+/* This targets your main button directly and turns it green */
+button, .btn-green {
+    width: 100%;
+    padding: 12px;
+    background-color: #42b72a !important; /* Beautiful Green */
+    color: #ffffff !important;            /* Pure White Text */
+    border: none !important;
+    border-radius: 6px;
+    font-size: 18px;
+    font-weight: bold;
+    cursor: pointer;
+    box-sizing: border-box;
+    transition: background-color 0.1s ease;
+}
+
+button:hover, .btn-green:hover {
+    background-color: #36a420 !important; /* Darker Green on Hover */
+}
+
+.link-container {
+    margin-top: 16px;
+}
+
+a {
+    color: #1877f2;
+    text-decoration: none;
+    font-size: 14px;
+}
+
+a:hover {
+    text-decoration: underline;
+}
+
+.separator {
+    margin: 0 8px;
+    color: #ccc;
+}
+
+.message {
+    margin-top: 14px;
+    font-size: 14px;
+    color: #33ff7a;
+}
+
+
+.success {
+    color: green;
+}
+
+.error {
+    color: red;
+}

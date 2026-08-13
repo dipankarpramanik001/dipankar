@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Fraud Detection Dashboard</title>
+    <!-- Chart.js and ChartDataLabels CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2"></script>
+    <style>
+    body {
+        font-family: Arial, sans-serif;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        min-height: 100vh;
+        margin: 0;
+        padding: 20px;
+        box-sizing: border-box;
+    }
+
+    .navbar { 
+        display: flex; 
+        gap: 15px; 
+        margin-bottom: 25px; 
+    }
+
+    .nav-btn { 
+        width: 130px !important; 
+        min-width: 130px !important;
+        max-width: 130px !important;
+        text-align: center !important; 
+        padding: 12px 0 !important; 
+        margin: 0 !important;
+        font-weight: bold !important; 
+        font-size: 15px !important; 
+        text-decoration: none !important; 
+        
+        /* Glassmorphism Effect */
+        background: rgba(255, 255, 255, 0.25) !important;
+        backdrop-filter: blur(10px) !important;
+        -webkit-backdrop-filter: blur(10px) !important;
+        border: 1px solid rgba(255, 255, 255, 0.4) !important;
+        color: #fff !important;
+        border-radius: 8px !important; 
+        
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1) !important;
+        display: inline-block !important; 
+        box-sizing: border-box !important; 
+        transition: all 0.2s ease-in-out !important;
+    }
+
+    /* Glowing Hover Effect */
+    .nav-btn:hover {
+        background: rgba(255, 255, 255, 0.4) !important;
+        color: #fff !important;
+        transform: translateY(-2px) !important;
+        box-shadow: 0 0 15px rgba(255, 255, 255, 0.6), 0 0 30px rgba(102, 126, 234, 0.8) !important;
+    }
+
+    /* Clicky / Active Press Effect */
+    .nav-btn:active {
+        transform: translateY(1px) !important;
+        box-shadow: 0 0 8px rgba(255, 255, 255, 0.4) !important;
+    }
+
+    /* Active Glowing State for Selected Button */
+    .nav-btn.active { 
+        background: rgba(255, 204, 0, 0.7) !important;
+        backdrop-filter: blur(10px) !important;
+        border: 1px solid rgba(255, 255, 255, 0.8) !important;
+        color: #000 !important;
+        box-shadow: 0 0 15px rgba(255, 204, 0, 0.8), 0 0 25px rgba(255, 204, 0, 0.5) !important;
+    }
+
+    .dashboard-container {
+        display: flex;
+        gap: 20px;
+        flex-wrap: wrap;
+    }
+
+    /* Glass Effect on Cards */
+    .card {
+        background: rgba(255, 255, 255, 0.2) !important;
+        backdrop-filter: blur(12px) !important;
+        -webkit-backdrop-filter: blur(12px) !important;
+        border: 1px solid rgba(255, 255, 255, 0.3) !important;
+        border-radius: 12px;
+        box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.2);
+        padding: 20px;
+        flex: 1;
+        min-width: 450px;
+        height: 520px;
+        box-sizing: border-box;
+        display: flex;
+        flex-direction: column;
+        color: #fff;
+    }
+
+    .card h3 {
+        margin-top: 0;
+        font-size: 18px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.3);
+        padding-bottom: 8px;
+        color: #fff;
+    }
+
+    /* Glass input style */
+    .glass-input {
+        background: rgba(255, 255, 255, 0.25) !important;
+        backdrop-filter: blur(8px);
+        border: 1px solid rgba(255, 255, 255, 0.4) !important;
+        color: #fff !important;
+        padding: 6px 12px;
+        border-radius: 6px;
+        font-weight: bold;
+        cursor: pointer;
+    }
+    .glass-input::-webkit-calendar-picker-indicator {
+        filter: invert(1);
+    }
+
+    /* Glass Effect for Calendar Popup */
+    input[type="date"] {
+        color-scheme: dark;
+    }
+
+    .chart-wrapper {
+        position: relative;
+        flex-grow: 1;
+        width: 100%;
+        height: 100%;
+    }
+    </style>
+</head>
+<body>
+
+    <!-- Navigation Bar -->
+    <div class="navbar">
+        <a href="/dashboard" class="nav-btn active">Home</a>
+        <a href="/config" class="nav-btn">Config</a>
+        <a href="/reports" class="nav-btn">Reports</a>
+        <a href="/rule" class="nav-btn">Rules</a>
+    </div>
+
+    <!-- Main Content Area -->
+    <div class="dashboard-container">
+        <!-- Bar Chart Card with Calendar Picker -->
+        <div class="card">
+            <h3>weekly rule-wise alert distribution</h3>
+            
+            <div style="margin-bottom: 12px; display: flex; align-items: center; gap: 10px;">
+                <label for="weekDate" style="font-weight: bold; font-size: 13px; color: #fff;">Select Date:</label>
+                <input type="date" id="weekDate" class="glass-input" onchange="onDateChange(this.value)">
+            </div>
+
+            <div class="chart-wrapper">
+                <canvas id="weeklyBarChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Doughnut Chart Card -->
+        <div class="card">
+            <h3>weeklyrule share percentage (%)</h3>
+            <div class="chart-wrapper" style="margin-top: 35px;">
+                <canvas id="rulePieChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Fetch and render Weekly Bar Chart
+        function loadWeeklyBarChart(selectedDate = '') {
+            let url = '/api/weekly-alerts';
+            if(selectedDate) {
+                url += `?date=${selectedDate}`;
+            }
+
+            fetch(url)
+                .then(response => response.json())
+                .then(data => {
+                    if(data.status === 'success') {
+                        if(!selectedDate && data.selected_week_start) {
+                            document.getElementById('weekDate').value = data.selected_week_start;
+                            loadDoughnutChart(data.selected_week_start);
+                        }
+
+                        const ctx = document.getElementById('weeklyBarChart').getContext('2d');
+                        if(window.myBarChart) { window.myBarChart.destroy(); }
+
+                        window.myBarChart = new Chart(ctx, {
+                            type: 'bar',
+                            data: {
+                                labels: data.dates,
+                                datasets: data.datasets
+                            },
+                            options: {
+                                responsive: true,
+                                maintainAspectRatio: false,
+                                scales: {
+                                    x: { 
+                                        ticks: { color: '#fff' }, 
+                                        grid: { color: 'rgba(255,255,255,0.1)' } 
+                                    },
+                                    y: { 
+                                        beginAtZero: true, 
+                                        ticks: { color: '#fff' }, 
+                                        grid: { color: 'rgba(255,255,255,0.1)' } 
+                                    }
+                                },
+                                plugins: {
+                                    legend: {
+                                        labels: { color: '#fff' }
+                                    }
+                                }
+                            }
+                        });
+                    }
+                })
+                .catch(err => console.error("Error loading weekly bar chart data:", err));
+        }
+
+        // Fetch and render Doughnut Chart
+        function loadDoughnutChart(selectedDate = '') {
+            let url = '/api/rule-distribution';
+            if(selectedDate) {
+                url += `?date=${selectedDate}`;
+            }
+
+            fetch(url)
+                .then(response => response.json())
+                .then(data => {
+                    if(data.status === 'success') {
+                        const ctxPie = document.getElementById('rulePieChart').getContext('2d');
+                        if (window.myPieChart) {
+                            window.myPieChart.destroy();
+                        }
+
+                        window.myPieChart = new Chart(ctxPie, {
+                            type: 'doughnut',
+                            data: {
+                                labels: data.labels,
+                                datasets: [{
+                                    data: data.data,
+                                    backgroundColor: data.colors,
+                                    borderWidth: 2,
+                                    borderColor: '#fff'
+                                }]
+                            },
+                            plugins: [ChartDataLabels],
+                            options: {
+                                responsive: true,
+                                maintainAspectRatio: false,
+                                layout: {
+                                    padding: { top: 10, bottom: 10, left: 10, right: 10 }
+                                },
+                                plugins: {
+                                    legend: {
+                                        display: true,
+                                        position: 'bottom',
+                                        labels: {
+                                            font: { weight: 'bold', size: 12 },
+                                            color: '#fff',
+                                            boxWidth: 15
+                                        }
+                                    },
+                                    datalabels: {
+                                        color: '#fff',
+                                        font: { weight: 'bold', size: 14 },
+                                        formatter: (value, context) => {
+                                            const dataset = context.chart.data.datasets[0];
+                                            const total = dataset.data.reduce((acc, current) => acc + current, 0);
+                                            const percentage = total > 0 ? ((value / total) * 100).toFixed(0) + '%' : '0%';
+                                            return `${value}\n(${percentage})`;
+                                        },
+                                        textAlign: 'center'
+                                    }
+                                }
+                            }
+                        });
+                    }
+                })
+                .catch(err => console.error("Error loading doughnut chart data:", err));
+        }
+
+        // Trigger both charts update when date changes
+        function onDateChange(selectedDate) {
+            loadWeeklyBarChart(selectedDate);
+            loadDoughnutChart(selectedDate);
+        }
+
+        // Initialize charts on DOM Load
+        document.addEventListener("DOMContentLoaded", function() {
+            loadWeeklyBarChart();
+        });
+    </script>
+</body>
+</html>

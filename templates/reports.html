@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Compliance Reports</title>
+    <style>
+    body { 
+        font-family: Arial, sans-serif; 
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); 
+        min-height: 100vh;
+        margin: 0; 
+        padding: 20px; 
+        box-sizing: border-box; 
+    }
+
+    .navbar { 
+        display: flex; 
+        gap: 15px; 
+        margin-bottom: 25px; 
+    }
+
+    .nav-btn { 
+        width: 130px !important; 
+        min-width: 130px !important;
+        max-width: 130px !important;
+        text-align: center !important; 
+        padding: 12px 0 !important; 
+        margin: 0 !important;
+        font-weight: bold !important; 
+        font-size: 15px !important; 
+        text-decoration: none !important; 
+        
+        /* Glassmorphism Effect */
+        background: rgba(255, 255, 255, 0.25) !important;
+        backdrop-filter: blur(10px) !important;
+        -webkit-backdrop-filter: blur(10px) !important;
+        border: 1px solid rgba(255, 255, 255, 0.4) !important;
+        color: #fff !important;
+        border-radius: 8px !important; 
+        
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1) !important;
+        display: inline-block !important; 
+        box-sizing: border-box !important; 
+        transition: all 0.2s ease-in-out !important;
+    }
+
+    .nav-btn:hover {
+        background: rgba(255, 255, 255, 0.4) !important;
+        color: #fff !important;
+        transform: translateY(-2px) !important;
+        box-shadow: 0 0 15px rgba(255, 255, 255, 0.6), 0 0 30px rgba(102, 126, 234, 0.8) !important;
+    }
+
+    .nav-btn:active {
+        transform: translateY(1px) !important;
+        box-shadow: 0 0 8px rgba(255, 255, 255, 0.4) !important;
+    }
+
+    .nav-btn.active { 
+        background: rgba(255, 204, 0, 0.7) !important;
+        backdrop-filter: blur(10px) !important;
+        border: 1px solid rgba(255, 255, 255, 0.8) !important;
+        color: #000 !important;
+        box-shadow: 0 0 15px rgba(255, 204, 0, 0.8), 0 0 25px rgba(255, 204, 0, 0.5) !important;
+    }
+
+    .dashboard-container {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+    }
+
+    .card {
+        background: rgba(255, 255, 255, 0.2) !important;
+        backdrop-filter: blur(12px) !important;
+        -webkit-backdrop-filter: blur(12px) !important;
+        border: 1px solid rgba(255, 255, 255, 0.3) !important;
+        border-radius: 12px;
+        box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.2);
+        padding: 20px;
+        box-sizing: border-box;
+        color: #fff;
+    }
+
+    .card h3 {
+        margin-top: 0;
+        font-size: 18px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.3);
+        padding-bottom: 8px;
+        color: #fff;
+    }
+
+    .glass-input {
+        background: rgba(255, 255, 255, 0.25) !important;
+        backdrop-filter: blur(8px);
+        border: 1px solid rgba(255, 255, 255, 0.4) !important;
+        color: #fff !important;
+        padding: 8px 12px;
+        border-radius: 6px;
+        font-weight: bold;
+        cursor: pointer;
+    }
+    .glass-input::-webkit-calendar-picker-indicator {
+        filter: invert(1);
+    }
+    input[type="date"] {
+        color-scheme: dark;
+    }
+
+    .filter-container {
+        display: flex;
+        gap: 20px;
+        align-items: center;
+        flex-wrap: wrap;
+        background: rgba(255, 255, 255, 0.15);
+        padding: 15px;
+        border-radius: 8px;
+        border: 1px solid rgba(255, 255, 255, 0.25);
+    }
+
+    .submit-btn {
+        background: rgba(0, 180, 100, 0.7);
+        backdrop-filter: blur(8px);
+        border: 1px solid rgba(255, 255, 255, 0.4);
+        color: #fff;
+        font-weight: bold;
+        padding: 9px 20px;
+        border-radius: 6px;
+        cursor: pointer;
+        transition: all 0.2s ease-in-out;
+    }
+    .submit-btn:hover {
+        background: rgba(0, 200, 100, 0.9);
+        box-shadow: 0 0 10px rgba(0, 255, 100, 0.5);
+    }
+
+    .metrics-grid {
+        display: flex;
+        gap: 15px;
+        margin-top: 15px;
+        flex-wrap: wrap;
+    }
+
+    .metric-box {
+        flex: 1;
+        min-width: 250px;
+        background: rgba(255, 255, 255, 0.25);
+        backdrop-filter: blur(10px);
+        border: 1px solid rgba(255, 255, 255, 0.4);
+        padding: 15px;
+        border-radius: 8px;
+        color: #fff;
+    }
+
+    .metric-box h4 {
+        margin: 0 0 10px 0;
+        font-size: 14px;
+        color: #f0f0f0;
+    }
+
+    .metric-value {
+        font-size: 24px;
+        font-weight: bold;
+        color: #ffcc00;
+        text-shadow: 0 0 10px rgba(255, 204, 0, 0.5);
+    }
+
+    .glass-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 10px;
+        background: rgba(255, 255, 255, 0.15);
+        backdrop-filter: blur(10px);
+        border-radius: 8px;
+        overflow: hidden;
+        border: 1px solid rgba(255, 255, 255, 0.3);
+    }
+
+    .glass-table th, .glass-table td {
+        padding: 12px 15px;
+        text-align: left;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+        color: #fff;
+    }
+
+    .glass-table th {
+        background: rgba(255, 255, 255, 0.25);
+        font-weight: bold;
+    }
+
+    .glass-table tr:hover {
+        background: rgba(255, 255, 255, 0.1);
+    }
+    </style>
+</head>
+<body>
+
+    <div class="navbar">
+        <a href="/dashboard" class="nav-btn">Home</a>
+        <a href="/config" class="nav-btn">Config</a>
+        <a href="/reports" class="nav-btn active">Reports</a>
+        <a href="/rule" class="nav-btn">Rules</a>
+    </div>
+
+    <div class="dashboard-container">
+        
+        <div class="card">
+            <h3>Compliance Alert Summary Counter Analytics</h3>
+            
+            <div class="filter-container">
+                <div>
+                    <label style="display:block; font-size:12px; font-weight:bold; margin-bottom:5px;">FROM DATE</label>
+                    <input type="date" id="fromDate" class="glass-input">
+                </div>
+                <div>
+                    <label style="display:block; font-size:12px; font-weight:bold; margin-bottom:5px;">TO DATE</label>
+                    <input type="date" id="toDate" class="glass-input">
+                </div>
+                <div style="align-self: flex-end;">
+                    <button class="submit-btn" onclick="fetchReports()">Submit Query</button>
+                </div>
+            </div>
+
+            <div class="metrics-grid">
+                <div class="metric-box">
+                    <h4>GST Refund Fraud Pattern (RULE_1)</h4>
+                    <div class="metric-value" id="rule1Count">0</div>
+                </div>
+                <div class="metric-box">
+                    <h4>High Inflow in New Account (RULE_2)</h4>
+                    <div class="metric-value" id="rule2Count">0</div>
+                </div>
+                <div class="metric-box">
+                    <h4>ATM Cashout Sweep (RULE_3)</h4>
+                    <div class="metric-value" id="rule3Count">0</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3>Compliance Detailed Alert Report</h3>
+            <div style="overflow-x: auto;">
+                <table class="glass-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Account ID</th>
+                            <th>Rule Name</th>
+                            <th>Alert Message</th>
+                            <th>Status</th>
+                            <th>Timestamp</th>
+                        </tr>
+                    </thead>
+                    <tbody id="reportTableBody">
+                        <tr>
+                            <td colspan="6" style="text-align: center; color: rgba(255,255,255,0.7);">Please select date range and click Submit Query.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        function fetchReports() {
+            const fromDate = document.getElementById('fromDate').value;
+            const toDate = document.getElementById('toDate').value;
+
+            if (!fromDate || !toDate) {
+                alert("Please select both From Date and To Date.");
+                return;
+            }
+
+            // Backend API call to fetch report data
+            fetch('/get-reports', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ from_date: fromDate, to_date: toDate })
+            })
+            .then(res => res.json())
+            .then(data => {
+                // Update Summary Counts
+                document.getElementById('rule1Count').textContent = data.rule1_count || 0;
+                document.getElementById('rule2Count').textContent = data.rule2_count || 0;
+                document.getElementById('rule3Count').textContent = data.rule3_count || 0;
+
+                // Update Detailed Table Rows
+                const tbody = document.getElementById('reportTableBody');
+                tbody.innerHTML = "";
+
+                if (data.reports && data.reports.length > 0) {
+                    data.reports.forEach(row => {
+                        const tr = document.createElement('tr');
+                        tr.innerHTML = `
+                            <td>${row.id}</td>
+                            <td>${row.account_id}</td>
+                            <td>${row.rule_name}</td>
+                            <td>${row.alert_message}</td>
+                            <td>${row.status}</td>
+                            <td>${row.timestamp}</td>
+                        `;
+                        tbody.appendChild(tr);
+                    });
+                } else {
+                    tbody.innerHTML = `<tr><td colspan="6" style="text-align: center; color: rgba(255,255,255,0.7);">No records found for the selected date range.</td></tr>`;
+                }
+            })
+            .catch(err => {
+                console.error("Error fetching reports:", err);
+                alert("Failed to fetch reports. Please check backend connection.");
+            });
+        }
+    </script>
+</body>
+</html>

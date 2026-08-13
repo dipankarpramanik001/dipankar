@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>System Configuration</title>
+    <style>
+    body { 
+        font-family: Arial, sans-serif; 
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); 
+        min-height: 100vh;
+        margin: 0; 
+        padding: 20px; 
+        box-sizing: border-box; 
+    }
+
+    .navbar { 
+        display: flex; 
+        gap: 15px; 
+        margin-bottom: 25px; 
+    }
+
+    .nav-btn { 
+        width: 130px !important; 
+        min-width: 130px !important;
+        max-width: 130px !important;
+        text-align: center !important; 
+        padding: 12px 0 !important; 
+        margin: 0 !important;
+        font-weight: bold !important; 
+        font-size: 15px !important; 
+        text-decoration: none !important; 
+        
+        /* Glassmorphism Effect */
+        background: rgba(255, 255, 255, 0.25) !important;
+        backdrop-filter: blur(10px) !important;
+        -webkit-backdrop-filter: blur(10px) !important;
+        border: 1px solid rgba(255, 255, 255, 0.4) !important;
+        color: #fff !important;
+        border-radius: 8px !important; 
+        
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1) !important;
+        display: inline-block !important; 
+        box-sizing: border-box !important; 
+        transition: all 0.2s ease-in-out !important;
+    }
+
+    /* Glowing Hover Effect */
+    .nav-btn:hover {
+        background: rgba(255, 255, 255, 0.4) !important;
+        color: #fff !important;
+        transform: translateY(-2px) !important;
+        box-shadow: 0 0 15px rgba(255, 255, 255, 0.6), 0 0 30px rgba(102, 126, 234, 0.8) !important;
+    }
+
+    /* Clicky / Active Press Effect */
+    .nav-btn:active {
+        transform: translateY(1px) !important;
+        box-shadow: 0 0 8px rgba(255, 255, 255, 0.4) !important;
+    }
+
+    /* Active Glowing State for Selected Button */
+    .nav-btn.active { 
+        background: rgba(255, 204, 0, 0.7) !important;
+        backdrop-filter: blur(10px) !important;
+        border: 1px solid rgba(255, 255, 255, 0.8) !important;
+        color: #000 !important;
+        box-shadow: 0 0 15px rgba(255, 204, 0, 0.8), 0 0 25px rgba(255, 204, 0, 0.5) !important;
+    }
+
+    .content-grid { 
+        display: flex; 
+        gap: 20px; 
+        flex-wrap: wrap; 
+    }
+
+    /* Glass Effect on Cards */
+    .card { 
+        background: rgba(255, 255, 255, 0.2) !important; 
+        backdrop-filter: blur(12px) !important;
+        -webkit-backdrop-filter: blur(12px) !important;
+        border: 1px solid rgba(255, 255, 255, 0.3) !important; 
+        border-radius: 12px; 
+        padding: 20px; 
+        flex: 1; 
+        min-width: 450px; 
+        box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.2); 
+        box-sizing: border-box; 
+        color: #fff;
+    }
+
+    h2 { 
+        font-size: 18px; 
+        margin-top: 0; 
+        margin-bottom: 20px; 
+        border-bottom: 1px solid rgba(255, 255, 255, 0.3); 
+        padding-bottom: 8px; 
+        font-weight: bold; 
+        text-transform: lowercase; 
+        color: #fff;
+    }
+
+    .inner-box { 
+        border: 1px solid rgba(255, 255, 255, 0.3); 
+        border-radius: 8px; 
+        padding: 20px; 
+        background: rgba(255, 255, 255, 0.15); 
+        backdrop-filter: blur(8px);
+        color: #fff;
+    }
+
+    .policy-list { list-style: none; padding: 0; margin: 0; }
+    .policy-list li { margin-bottom: 12px; font-weight: 600; font-size: 14px; color: #fff; }
+    .control-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+    .control-label { font-weight: 700; font-size: 16px; color: #fff; }
+    
+    /* Toggle Switch */
+    .switch { position: relative; display: inline-block; width: 54px; height: 28px; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(255,255,255,0.3); border: 1px solid rgba(255,255,255,0.5); transition: .2s; border-radius: 34px; }
+    .slider:before { position: absolute; content: ""; height: 18px; width: 18px; left: 3px; bottom: 4px; background-color: #FFFFFF; border: 1px solid rgba(0,0,0,0.2); transition: .2s; border-radius: 50%; }
+    input:checked + .slider { background-color: #ffcc00; }
+    input:checked + .slider:before { transform: translateX(25px); background-color: #000; }
+    .status-text { font-weight: 800; font-size: 13px; width: 35px; }
+    .status-text.on { color: #00ff66; text-shadow: 0 0 8px rgba(0,255,102,0.6); }
+    .status-text.off { color: #ff4d4d; text-shadow: 0 0 8px rgba(255,77,77,0.6); }
+    .success-message { display: none; background-color: rgba(40, 167, 69, 0.8); color: #fff; border: 1px solid rgba(255,255,255,0.4); border-radius: 6px; padding: 6px 10px; font-size: 12px; font-weight: bold; margin-top: 5px; backdrop-filter: blur(5px); }
+    </style>
+</head>
+<body>
+
+    <!-- Navigation Bar -->
+    <div class="navbar">
+        <a href="/dashboard" class="nav-btn">Home</a>
+        <a href="/config" class="nav-btn active">Config</a>
+        <a href="/reports" class="nav-btn">Reports</a>
+        <a href="/rule" class="nav-btn">Rules</a>
+    </div>
+
+    <!-- Main Content Area -->
+    <div class="content-grid">
+        <div class="card">
+            <h2>password_policy</h2>
+            <div class="inner-box">
+                <h4 style="margin-top:0; color:#fff;">Active Rules:</h4>
+                <ul class="policy-list">
+                    <li>● Length: 4-12 Characters</li>
+                    <li>● Minimum 1 Uppercase Letter</li>
+                    <li>● Minimum 1 Special Character (@$!%*?&)</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>system_controls</h2>
+            <div class="inner-box">
+                <div class="control-row">
+                    <span class="control-label">Data Pulling</span>
+                    <div style="display:flex; align-items:center; gap:15px;">
+                        <label class="switch">
+                            <input type="checkbox" id="data_pulling" {% if data_pulling %}checked{% endif %} onchange="toggleState('data_pulling', this.checked)">
+                            <span class="slider"></span>
+                        </label>
+                        <span id="data_pulling_status" class="status-text {% if data_pulling %}on{% else %}off{% endif %}">
+                            {% if data_pulling %}ON{% else %}OFF{% endif %}
+                        </span>
+                    </div>
+                </div>
+                <div id="data_pulling_msg" class="success-message"></div>
+
+                <div class="control-row" style="margin-top:20px;">
+                    <span class="control-label">Rule engine</span>
+                    <div style="display:flex; align-items:center; gap:15px;">
+                        <label class="switch">
+                            <input type="checkbox" id="rule_engine" {% if rule_engine %}checked{% endif %} onchange="toggleState('rule_engine', this.checked)">
+                            <span class="slider"></span>
+                        </label>
+                        <span id="rule_engine_status" class="status-text {% if rule_engine %}on{% else %}off{% endif %}">
+                            {% if rule_engine %}ON{% else %}OFF{% endif %}
+                        </span>
+                    </div>
+                </div>
+                <div id="rule_engine_msg" class="success-message"></div>
+            </div>
+        </div>
+    </div>
+
+<script>
+function toggleState(configKey, isChecked) {
+    const textElement = document.getElementById(`${configKey}_status`);
+    const msgElement = document.getElementById(`${configKey}_msg`);
+
+    textElement.textContent = isChecked ? "ON" : "OFF";
+    textElement.className = `status-text ${isChecked ? 'on' : 'off'}`;
+
+    fetch('/update-config', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ key: configKey, active: isChecked })
+    })
+    .then(res => res.json())
+    .then(data => {
+        if(data.status === 'success' && isChecked) {
+            msgElement.textContent = "✓ Configuration updated successfully!";
+            msgElement.style.display = "block";
+            setTimeout(() => { msgElement.style.display = "none"; }, 3000);
+        }
+    });
+}
+</script>
+</body>
+</html>
