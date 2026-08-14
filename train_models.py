@@ -1,3 +1,7 @@
+# Standalone training script for the three fraud-detection models.
+# Run this directly to (re)generate the .pkl files that app.py loads at
+# runtime. Each block below synthesizes some fake training data that matches
+# a specific rule, fits a small random forest on it, and saves it out.
 import numpy as np
 import pandas as pd
 from sklearn.ensemble import RandomForestClassifier
