@@ -1,4 +1,8 @@
-from flask import Flask, render_template, request, redirect, url_for, jsonify
+# Fraud Detection Dashboard - the whole Flask app lives in this one file.
+# DB bootstrap, background workers, auth, and every API endpoint the
+# frontend talks to, all together so it's easy to deploy anywhere.
+from flask import Flask, render_template, request, redirect, url_for, jsonify, session
+from functools import wraps
 import hashlib
 import re
 import pandas as pd
@@ -12,6 +16,7 @@ import time
 from datetime import datetime, timedelta
 from collections import defaultdict
 import sqlite3
+# from functools import wraps
 
 # Safe import for MySQL Connector
 try:
@@ -145,6 +150,8 @@ def insert_alerts_to_both_dbs(alerts_list):
     except Exception as e:
         print(f"[🚨 SQLite Write Failed]: {e}")
 
+# We never store passwords in plain text - hash them up front with sha256.
+# It's not bcrypt-level security, but it's fine for a demo.
 def hash_password(password):
     return hashlib.sha256(password.encode()).hexdigest()
 
@@ -305,13 +312,101 @@ def init_db():
 
     print("[INFO] Database initialization successfully locked.")
 
+def seed_demo_dashboard_data():
+    """Populate a small realistic dataset so the dashboard charts render from actual DB records."""
+    try:
+        alert_count = execute_read("SELECT COUNT(*) as count FROM alert_details", dictionary=True)
+        if alert_count and alert_count[0]['count'] > 0:
+            return
+
+        sample_alerts = []
+        today = datetime.now()
+        rule_sets = [
+            ('RULE_1', 'GST Refund Fraud Pattern', 2),
+            ('RULE_2', 'High Inflow in New Account', 3),
+            ('RULE_3', 'ATM Cashout Sweep', 2),
+        ]
+
+        for offset in range(7):
+            day = today - timedelta(days=6 - offset)
+            day_string = day.strftime('%Y-%m-%d')
+            for rule_name, message, count in rule_sets:
+                for idx in range(count):
+                    account_id = f"ACN-{1000 + offset * 10 + idx}"
+                    created_at = f"{day_string} {((offset * 3 + idx) % 24):02d}:00:00"
+                    sample_alerts.append((account_id, rule_name, message, 'Flagged', created_at))
+
+        if sample_alerts:
+            execute_write(
+                "INSERT INTO alert_details (account_id, rule_name, alert_message, status, created_at) VALUES (%s, %s, %s, %s, %s)",
+                sample_alerts[0]
+            )
+            if len(sample_alerts) > 1:
+                for row in sample_alerts[1:]:
+                    execute_write(
+                        "INSERT INTO alert_details (account_id, rule_name, alert_message, status, created_at) VALUES (%s, %s, %s, %s, %s)",
+                        row
+                    )
+
+        transaction_count = execute_read("SELECT COUNT(*) as count FROM transaction_details", dictionary=True)
+        if not transaction_count or transaction_count[0]['count'] == 0:
+            mock_rows = []
+            channels = ['ONLINE', 'ATM', 'UPI', 'IMPS']
+            narrations = ['Fund Transfer', 'ATM Cash Out', 'GST Refund Received', 'Salary Credit', 'Premature Payout']
+            occupations = ['Salaried', 'Self-Employed', 'Business Owner']
+            for i in range(12):
+                day = today - timedelta(days=(i % 7))
+                acc_num = f"{1000000000 + i}"
+                mock_rows.append((
+                    acc_num,
+                    f"CID-{50000 + i}",
+                    day.strftime('%Y-%m-%d'),
+                    'CR' if i % 2 == 0 else 'DR',
+                    round(1200 + i * 850, 2),
+                    round(10000 + i * 700, 2),
+                    channels[i % len(channels)],
+                    narrations[i % len(narrations)],
+                    occupations[i % len(occupations)],
+                    600000.0,
+                    'N'
+                ))
+            if mock_rows:
+                for row in mock_rows:
+                    execute_write(
+                        "INSERT INTO transaction_details (acn, cid, aod, dr_cr, txn_amt, closing_bal, channel, narration, occupation, turnover, is_processed) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
+                        row
+                    )
+
+        print("[INFO] Demo dashboard data initialized from database.")
+    except Exception as e:
+        print(f"[WARN] Demo dashboard seed failed: {e}")
+
+
 init_db()
+seed_demo_dashboard_data()
+
+
+# Wrapper for routes that need a logged-in user. If the request is clearly a
+# JSON/API call we send back a clean 401, otherwise just bounce them to login.
+def login_required(f):
+    @wraps(f)
+    def decorated(*args, **kwargs):
+        if not session.get('user'):
+            # For JSON/API requests return 401 JSON, otherwise redirect to login page
+            if request.is_json or request.path.startswith('/api') or request.headers.get('Accept') == 'application/json':
+                return jsonify({'status': 'error', 'message': 'Authentication required'}), 401
+            return redirect(url_for('login'))
+        return f(*args, **kwargs)
+    return decorated
 
 
 # =========================================================================
 # 🧠 AUTO-MODEL GENERATOR
 # =========================================================================
 
+# Checks the three model .pkl files exist before we rely on them. If any are
+# missing we retrain right here with synthetic data so a fresh clone of the
+# repo doesn't blow up on startup.
 def check_and_train_models():
     model_paths = {
         'm1': 'model_rule1_gst.pkl',
@@ -366,6 +461,8 @@ check_and_train_models()
 # 🔄 ASYNC DATA STREAM ENGINE
 # =========================================================================
 
+# Builds a batch of fake transaction rows and inserts them. Shared by the
+# scheduled puller and the manual "pull data" button on the config page.
 def execute_batch_data_ingestion():
     try:
         mock_records = []
@@ -409,6 +506,8 @@ def execute_batch_data_ingestion():
         print(f"[🚨 INGESTION EXCEPTION]: {e}")
         return False
 
+# Daemon loop that pokes the data_pulling flag every 15s and ingests another
+# batch whenever someone switches it on from the config page.
 def continuous_data_pull_scheduler():
     while True:
         try:
@@ -425,6 +524,9 @@ def continuous_data_pull_scheduler():
 # 🔄 PAGINATED RULE ENGINE DAEMON
 # =========================================================================
 
+# Second daemon thread. Pulls unprocessed transactions 20 at a time, runs all
+# three ML models over the batch, and writes any hits to the alerts tables.
+# Only does work while the rule_engine config flag is on.
 def paginated_rule_engine_scheduler():
     print("[⚙️ RULE WORKER] Paginated Rule evaluation thread active.")
     
@@ -513,10 +615,13 @@ def paginated_rule_engine_scheduler():
 # 🔐 AUTH & PORTAL SECURITY ROUTES
 # =========================================================================
 
+# Landing page - just renders the sign-up form.
 @app.route('/')
 def register():
     return render_template("register.html")
 
+# Registration form POST. Duplicate usernames trip the unique constraint and
+# we just re-render with a "taken" message instead of crashing.
 @app.route('/register', methods=['POST'])
 def save_user():
     username = request.form['username']
@@ -529,10 +634,13 @@ def save_user():
     except Exception as e:
         return render_template("register.html", message="Username already exists in records.")
 
+# Just the login page.
 @app.route('/login')
 def login():
     return render_template("login.html")
 
+# Login form POST. Compares the hashed password against the DB and stashes
+# the username in the session if it matches, then heads to the dashboard.
 @app.route('/check', methods=['POST'])
 def check():
     username = request.form.get('username')
@@ -541,14 +649,25 @@ def check():
     users = execute_read("SELECT * FROM users WHERE username = %s AND password = %s", (username, encrypted_password))
     
     if users:
+        session['user'] = username
         return redirect(url_for('dashboard_view'))
     else:
         return render_template('login.html', message="Invalid Username or Password!")
 
+
+# Clears the session and sends the user back to the login screen.
+@app.route('/logout')
+def logout():
+    session.pop('user', None)
+    return redirect(url_for('login'))
+
+# Simple forgot-password page.
 @app.route('/forgot')
 def forgot():
     return render_template('forgot.html')
 
+# Password reset for when someone forgets theirs. No email flow here - if the
+# username exists we just overwrite the hash and tell them to log in.
 @app.route('/reset-password', methods=['POST'])
 def reset_password():
     username = request.form.get('username')
@@ -575,12 +694,17 @@ def reset_password():
 # 📊 UI INTERFACES ROUTES
 # =========================================================================
 
+# Main dashboard. /home and /dashboard are aliases so either one works.
 @app.route('/home')
 @app.route('/dashboard')
+@login_required
 def dashboard_view():
     return render_template('dashboard.html')
 
+# Reads the current on/off state of data pulling and the rule engine so the
+# config page can draw the toggles in the right position.
 @app.route('/config')
+@login_required
 def config_view():
     data_pulling_state = False
     rule_engine_state = False
@@ -595,11 +719,16 @@ def config_view():
         print(f"[ERROR] Configuration read failure: {e}")
     return render_template('config.html', data_pulling=data_pulling_state, rule_engine=rule_engine_state)
 
+# Static rules page - building/saving rules actually happens through the
+# /save-rule API further down.
 @app.route('/rule')
+@login_required
 def render_rule_page():
     return render_template('rules.html')
 
+# Renders the reports page pre-loaded with every alert, newest first.
 @app.route('/reports')
+@login_required
 def reports_view():
     try:
         query = "SELECT id, account_id, rule_name, alert_message, status, created_at FROM alert_details ORDER BY id DESC"
@@ -612,7 +741,10 @@ def reports_view():
 # =========================================================================
 # 📊 REPORTS API ENDPOINT (FIXED FOR FRONTEND FETCH)
 # =========================================================================
+# Date-filtered report endpoint the frontend polls. Accepts GET or POST,
+# returns per-rule counts plus the matching alert rows for the table.
 @app.route('/get-reports', methods=['GET', 'POST'])
+@login_required
 def get_reports_api():
     try:
         if request.method == 'POST':
@@ -674,7 +806,10 @@ def get_reports_api():
 # =========================================================================
 # 📊 ALERT SUMMARY API ENDPOINT FOR REPORTS
 # =========================================================================
+# Lighter version of the summary - just the counts per rule, used to refresh
+# the chart widgets without pulling the whole alert list.
 @app.route('/api/alert-summary', methods=['GET'])
+@login_required
 def alert_summary_api():
     try:
         from_date = request.args.get('from_date')
@@ -716,7 +851,9 @@ def alert_summary_api():
 # =========================================================================
 # 📋 DETAILED ALERT REPORT API ENDPOINT FOR TABLE VIEW
 # =========================================================================
+# Returns the detailed alert rows for the reports table, filtered by date.
 @app.route('/api/alert-report', methods=['GET'])
+@login_required
 def alert_report_api():
     try:
         from_date = request.args.get('from_date')
@@ -747,7 +884,10 @@ def alert_report_api():
 # =========================================================================
 # 📈 DYNAMIC WEEKLY ALERTS API ENDPOINT (BAR CHART)
 # =========================================================================
+# Feeds the bar chart: alerts bucketed by rule per day across a week. If no
+# date is sent we take the newest alert and back up to the start of its week.
 @app.route('/api/weekly-alerts')
+@login_required
 def weekly_alerts():
     try:
         date_str = request.args.get('date')
@@ -816,7 +956,10 @@ def weekly_alerts():
 # =========================================================================
 # 🥧 DOUGHNUT CHART API ENDPOINT (WITH SYNCHRONIZED DATE FILTER)
 # =========================================================================
+# Same week-window logic as weekly-alerts but flattens everything into
+# per-rule totals so the doughnut chart has something to spin.
 @app.route('/api/rule-distribution')
+@login_required
 def rule_distribution():
     try:
         date_str = request.args.get('date')
@@ -871,7 +1014,10 @@ def rule_distribution():
 # ⚙️ CONTROL ENDPOINTS & CONFIG MANAGERS
 # =========================================================================
 
+# Manual "pull data now" button - flips the flag on and ingests one batch
+# immediately so you don't have to sit around waiting for the scheduler.
 @app.route('/pull-data', methods=['POST'])
+@login_required
 def pull_data_instant_api():
     try:
         execute_write("UPDATE system_config SET config_value = 'TRUE' WHERE config_key = 'data_pulling'")
@@ -883,7 +1029,9 @@ def pull_data_instant_api():
     except Exception as e:
         return jsonify({"status": "error", "message": str(e)}), 500
 
+# Toggles the data_pulling / rule_engine flags from the config page.
 @app.route('/update-config', methods=['POST'])
+@login_required
 def update_config_state():
     try:
         payload = request.get_json() or {}
@@ -899,40 +1047,75 @@ def update_config_state():
     except Exception as e:
         return jsonify({"status": "error", "message": str(e)}), 500
 
+# Creates or updates a rule along with its conditions. The presence of a
+# rule_id decides between insert and update; on update we wipe and rewrite
+# the conditions to keep things consistent.
 @app.route('/save-rule', methods=['POST'])
+@login_required
 def save_rule():
     try:
-        data = request.get_json()
+        data = request.get_json() or {}
+        rule_id = data.get('rule_id')
         rule_name = data.get('rule_name')
         rule_desc = data.get('rule_description')
         conditions = data.get('conditions', [])
 
-        execute_write("INSERT INTO rules (rule_name, rule_description) VALUES (%s, %s)", (rule_name, rule_desc))
-        
-        last_inserted = execute_read("SELECT id FROM rules ORDER BY id DESC LIMIT 1")
-        if not last_inserted:
-            return jsonify({"status": "error", "message": "Database write integrity violation."})
-        rule_id = last_inserted[0]['id']
+        if not rule_name:
+            return jsonify({"status": "error", "message": "Rule name is required."}), 400
+
+        if rule_id:
+            execute_write(
+                "UPDATE rules SET rule_name = %s, rule_description = %s WHERE id = %s",
+                (rule_name, rule_desc, rule_id)
+            )
+            execute_write("DELETE FROM rule_conditions WHERE rule_id = %s", (rule_id,))
+            target_rule_id = rule_id
+        else:
+            execute_write("INSERT INTO rules (rule_name, rule_description) VALUES (%s, %s)", (rule_name, rule_desc))
+            last_inserted = execute_read("SELECT id FROM rules ORDER BY id DESC LIMIT 1")
+            if not last_inserted:
+                return jsonify({"status": "error", "message": "Database write integrity violation."})
+            target_rule_id = last_inserted[0]['id']
 
         for cond in conditions:
+            if not cond.get('parameter'):
+                continue
             execute_write("""
                 INSERT INTO rule_conditions (rule_id, parameter_name, operator, value_string, logical_operator)
                 VALUES (%s, %s, %s, %s, %s)
-            """, (rule_id, cond.get('parameter'), cond.get('operator'), cond.get('value'), cond.get('logical')))
+            """, (target_rule_id, cond.get('parameter'), cond.get('operator'), cond.get('value'), cond.get('logical')))
 
-        return jsonify({"status": "success", "message": "Dynamic expressions bound to system engine."})
+        return jsonify({"status": "success", "message": "Dynamic expressions bound to system engine.", "rule_id": target_rule_id})
     except Exception as e:
         return jsonify({"status": "error", "message": str(e)})
 
+# Lists every saved rule with its conditions attached, so the rules page can
+# render and edit the existing ones.
 @app.route('/get-rules', methods=['GET'])
+@login_required
 def get_rules():
     try:
         rows = execute_read("SELECT id, rule_name, rule_description FROM rules ORDER BY id DESC")
-        return jsonify({"status": "success", "data": rows})
+        enriched_rules = []
+
+        for row in rows:
+            rule_id = row['id']
+            conditions = execute_read(
+                "SELECT parameter_name as parameter, operator, value_string as value, logical_operator as logical FROM rule_conditions WHERE rule_id = %s ORDER BY id",
+                (rule_id,),
+                dictionary=True
+            )
+            rule_payload = dict(row)
+            rule_payload['conditions'] = conditions or []
+            enriched_rules.append(rule_payload)
+
+        return jsonify({"status": "success", "data": enriched_rules})
     except Exception as e:
         return jsonify({"status": "error", "message": str(e)})
 
+# Removes a rule by id - the FK cascade takes care of its conditions.
 @app.route('/delete-rule/<int:rule_id>', methods=['POST'])
+@login_required
 def delete_rule(rule_id):
     try:
         execute_write("DELETE FROM rules WHERE id = %s", (rule_id,))
@@ -941,6 +1124,9 @@ def delete_rule(rule_id):
         return jsonify({"status": "error", "message": str(e)}), 500
 
 
+# Spin up the data pull and rule engine workers as daemon threads, then start
+# the app. The WERKZEUG_RUN_MAIN check stops the debug reloader from spawning
+# a second set of threads.
 if __name__ == "__main__":
     if not os.environ.get('WERKZEUG_RUN_MAIN') or os.environ.get('WERKZEUG_RUN_MAIN') == 'true':
         t1 = threading.Thread(target=continuous_data_pull_scheduler, daemon=True)
