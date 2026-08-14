@@ -93,14 +93,5 @@ a:hover {
 .message {
     margin-top: 14px;
     font-size: 14px;
-    color: #33ff7a;
-}
-
-
-.success {
-    color: green;
-}
-
-.error {
-    color: red;
+    color: #ff3333;
 }
