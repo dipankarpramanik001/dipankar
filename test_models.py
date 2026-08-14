@@ -1,6 +1,9 @@
 import pandas as pd
 import pickle
 
+# Quick sanity check for the three trained models. Each one gets a vector we
+# expect to flag and a vector we expect to pass, and we print the predictions
+# so you can eyeball that the logic held up.
 def run_manual_testing_harness():
     print("🕵️‍♂️ Loading Pickle engines into staging memory for validation test...")
     
